@@ -49,6 +49,7 @@ def test_scan_walks_once_and_uses_q_learning_for_eligible_files(
     monkeypatch,
 ):
     (tmp_path / "ordinary.txt").write_text("ordinary text")
+    (tmp_path / "game.java").write_text("class Game {}")
     package_dir = tmp_path / "node_modules" / "example"
     package_dir.mkdir(parents=True)
     (package_dir / "dependency.js").write_text("const dependency = true;")
@@ -57,11 +58,6 @@ def test_scan_walks_once_and_uses_q_learning_for_eligible_files(
         scanner_module,
         "is_hard_protected_path",
         lambda _path: False,
-    )
-    monkeypatch.setattr(
-        scanner_module,
-        "is_hard_protected_file",
-        lambda _path, **_kwargs: False,
     )
     monkeypatch.setattr(scanner_module, "is_dpkg_owned", lambda _path: False)
     monkeypatch.setattr(
