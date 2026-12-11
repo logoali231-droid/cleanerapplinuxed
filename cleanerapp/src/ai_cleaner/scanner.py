@@ -315,10 +315,8 @@ class ScannerThread(QThread):
                             })
                         continue
 
-                    # The full path was already checked at the top of
-                    # this file iteration. Avoid resolving it a second time.
-                    # Keep extension and content-kind protections equivalent
-                    # to the hard-protected file policy.
+                    # Game data and code-like game assets are not cleanup
+                    # candidates. Skip before package lookup or file sniffing.
                     if suffix in GAME_EXTS:
                         continue
 
