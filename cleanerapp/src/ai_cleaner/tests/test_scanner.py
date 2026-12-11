@@ -50,6 +50,7 @@ def test_scan_walks_once_and_uses_q_learning_for_eligible_files(
 ):
     (tmp_path / "ordinary.txt").write_text("ordinary text")
     (tmp_path / "game.java").write_text("class Game {}")
+    (tmp_path / "region.mca").write_bytes(b"region data")
     package_dir = tmp_path / "node_modules" / "example"
     package_dir.mkdir(parents=True)
     (package_dir / "dependency.js").write_text("const dependency = true;")
@@ -60,11 +61,13 @@ def test_scan_walks_once_and_uses_q_learning_for_eligible_files(
         lambda _path: False,
     )
     monkeypatch.setattr(scanner_module, "is_dpkg_owned", lambda _path: False)
-    monkeypatch.setattr(
-        scanner_module,
-        "sniff_file_kind",
-        lambda _path: ("text-data", "test content"),
-    )
+    sniffed_paths = []
+
+    def fake_sniff(path):
+        sniffed_paths.append(Path(path).name)
+        return ("text-data", "test content")
+
+    monkeypatch.setattr(scanner_module, "sniff_file_kind", fake_sniff)
     monkeypatch.setattr(
         scanner_module,
         "is_screenshot",
@@ -87,3 +90,5 @@ def test_scan_walks_once_and_uses_q_learning_for_eligible_files(
     assert len(walk_calls) == 1
     assert len(agent.act_calls) == 1
     assert agent.act_calls[0][1] is False
+    assert "game.java" not in sniffed_paths
+    assert "region.mca" not in sniffed_paths
