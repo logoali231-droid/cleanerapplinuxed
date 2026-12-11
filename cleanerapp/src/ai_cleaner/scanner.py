@@ -16,7 +16,6 @@ from .minecraft import is_orphan_mod
 from .protection import (
     GAME_EXTS,
     is_hard_protected_path,
-    is_hard_protected_file,
     is_dpkg_owned,
     is_screenshot,
     sniff_file_kind,
@@ -259,11 +258,10 @@ class ScannerThread(QThread):
                                 and is_orphan_mod(fpath)
                             ):
                                 kind, _preview = sniff_file_kind(fpath)
-                                if not is_hard_protected_file(
-                                    fpath,
-                                    allow_orphan_jar=True,
-                                    kind=kind,
-                                ):
+                                # The path itself was already checked above.
+                                # For the explicit orphan-JAR exception, only
+                                # the content-kind protection remains to test.
+                                if kind not in PROTECTED_KINDS:
                                     state = extract_state(
                                         fpath,
                                         stat_result.st_size,
@@ -317,13 +315,18 @@ class ScannerThread(QThread):
                             })
                         continue
 
+                    # The full path was already checked at the top of
+                    # this file iteration. Avoid resolving it a second time.
+                    # Keep extension and content-kind protections equivalent
+                    # to the hard-protected file policy.
+                    if suffix in GAME_EXTS:
+                        continue
+
                     # Immutable protections always win over user rules and AI.
                     if is_dpkg_owned(fpath):
                         continue
 
                     kind, _preview = sniff_file_kind(fpath)
-                    if is_hard_protected_file(fpath, kind=kind):
-                        continue
                     if kind in PROTECTED_KINDS:
                         continue
 
